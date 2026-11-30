@@ -1,0 +1,28 @@
+name: Desktop smoke test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m zipfile -e Astral-desktop.zip .
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon0 libgl1
+          python -m pip install -r astral/requirements-linux.txt
+      - if: runner.os == 'Windows'
+        run: python -m pip install -r astral/requirements-windows.txt
+      - run: python astral/tests/smoke.py
